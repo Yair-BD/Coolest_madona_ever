@@ -1,0 +1,15 @@
+# ESP-IDF Build & Cache
+**/build/
+**/managed_components/
+**/sdkconfig.old
+**/.ccache/
+
+# Android Studio / Gradle
+android_app/.gradle/
+android_app/local.properties
+android_app/**/.cxx/
+android_app/**/captures/
+
+# OS & Temp
+.DS_Store
+*.log
