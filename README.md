@@ -31,14 +31,35 @@
 
 ## 🚀 Version Roadmap & Changelog
 
-| Version | Milestone | Highlights | Status |
-| :--- | :--- | :--- | :--- |
-| **`v0.1.0`** | **Stage 0–1: Core & Hardware** | Monorepo setup, AI guardrails (`GEMINI.md`), `WS2812B` RGB status indicator, isolated PTT relay driver, and 45s safety watchdog. | ✅ `DONE` |
-| **`v0.2.0`** | **Stage 2: App Connectivity** | `NVS` persistent storage and Bluetooth Classic `SPP` server (`Coolest_Madona_Dongle`) with real-time ASCII command protocol. | ✅ `DONE` |
-| **`v0.3.0`** | **Stage 3: Audio & HFP Link** | `ES8388` codec setup (I2C/I2S), Bluetooth device inquiry, persistent MAC bonding in NVS, and two-way `HFP` voice routing. | 🔄 `NEXT` |
-| **`v0.4.0`** | **Stage 4: Wireless PTT** | `ESP32-C3` low-power firmware with `ESP-NOW` transmission, CR2032 brownout tuning, and whitelisted MAC reception. | ⏳ `TODO` |
-| **`v1.0.0`** | **Stage 5: Android App & Field Test** | Full Kotlin companion UI and complete RF/range validation for weekend MilSim games. | ⏳ `TODO` |
+### Phase 0: Repo & Environment Setup (`v0.0.1`) - [DONE]
+- [x] **0.1** Monorepo folder layout (Dongle, Remote, Android)
+- [x] **0.2** ESP-IDF v5.3.6 dual-target build (`esp32` + `esp32c3`)
+- [x] **0.3** Hierarchical `GEMINI.md` agent rules & `.gitignore`
 
+### Phase 1: Dongle Core Hardware (`v0.1.0`) - [NEXT]
+- [ ] **1.1** `WS2812B` RGB status LED driver (`GPIO 22`)
+- [ ] **1.2** Isolated PTT relay (`GPIO 19`) + `KEY1` (`GPIO 36`)
+- [ ] **1.3** 45-second anti-stuck-mic FreeRTOS safety watchdog
+
+### Phase 2: Dongle <-> Phone Link (`v0.2.0`) - [TODO]
+- [ ] **2.1** `NVS` persistent flash storage initialization
+- [ ] **2.2** Bluetooth Classic `SPP` server (`Coolest_Madona_Dongle`)
+- [ ] **2.3** ASCII line command parser (`STATUS?`, `PTT:1`, `PTT:0`)
+
+### Phase 3: Dongle Audio & Headset (`v0.3.0`) - [TODO]
+- [ ] **3.1** `ES8388` codec I2C config & I2S audio routing
+- [ ] **3.2** Bluetooth Classic device inquiry (headset scanning)
+- [ ] **3.3** Persistent headset MAC bonding in `NVS`
+- [ ] **3.4** Two-way `HFP Audio Gateway` voice stream
+
+### Phase 4: Wireless PTT Remote (`v0.4.0`) - [TODO]
+- [ ] **4.1** `ESP32-C3` wakeup (`GPIO 3`) & Deep Sleep loop
+- [ ] **4.2** `ESP-NOW` TX packets (`PTT_ON`, `PTT_HOLD`, `PTT_OFF`)
+- [ ] **4.3** Dongle `ESP-NOW` RX listener & MAC whitelist pairing
+
+### Phase 5: Android App & Field Rig (`v1.0.0`) - [TODO]
+- [ ] **5.1** Offline Kotlin `SPP` background socket manager
+- [ ] **5.2** Headset pairing UI & live PTT telemetry screen
 ---
 
 ## 🛠️ Quick Build Commands (ESP-IDF v5.3.6)
