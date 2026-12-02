@@ -1,15 +1,52 @@
-# ESP-IDF Build & Cache
+# ==============================================================================
+# 1. ESP-IDF (dongle_firmware & ptt_remote_firmware)
+# ==============================================================================
 **/build/
 **/managed_components/
+**/dependencies.lock
 **/sdkconfig.old
 **/.ccache/
+**/compile_commands.json
+**/*.bin
+**/*.elf
+**/*.map
 
-# Android Studio / Gradle
+# ==============================================================================
+# 2. Android Studio / Kotlin / Gradle (android_app)
+# ==============================================================================
 android_app/.gradle/
+android_app/**/build/
 android_app/local.properties
 android_app/**/.cxx/
 android_app/**/captures/
+android_app/**/*.apk
+android_app/**/*.aab
+android_app/**/*.ap_
+android_app/**/*.dex
 
-# OS & Temp
+# ==============================================================================
+# 3. Security & Signing Keys (NEVER commit credentials or release keys)
+# ==============================================================================
+*.jks
+*.keystore
+*.pem
+*.key
+.env
+.env.*
+secrets.properties
+
+# ==============================================================================
+# 4. IDE & OS Artifacts (VS Code, Android Studio, Linux, Windows, macOS)
+# ==============================================================================
+# שים לב: אנו שומרים את קובץ ה-Workspace ואת settings.json של התיקייה הראשית,
+# אך חוסמים תיקיות cache פנימיות כבדות של ה-IDE
+.idea/
+*.iml
+**/.vscode/ipch/
+**/.vscode/c_cpp_properties.json
+*.swp
+*.swo
+*~
 .DS_Store
+Thumbs.db
 *.log

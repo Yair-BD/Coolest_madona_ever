@@ -1,13 +1,27 @@
 {
 	"folders": [
 		{
+			"name": "🏠 Root (Rules & Git)",
+			"path": "."
+		},
+		{
+			"name": "📻 dongle_firmware (ESP32)",
 			"path": "dongle_firmware"
 		},
 		{
+			"name": "🔘 ptt_remote_firmware (ESP32-C3)",
 			"path": "ptt_remote_firmware"
 		},
 		{
+			"name": "📱 android_app (Kotlin)",
 			"path": "android_app"
 		}
-	]
+	],
+	"settings": {
+		"files.exclude": {
+			"dongle_firmware": true,
+			"ptt_remote_firmware": true,
+			"android_app": true
+		}
+	}
 }

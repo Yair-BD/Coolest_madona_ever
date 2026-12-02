@@ -2,5 +2,6 @@
   "cmake.configureOnOpen": false,
   "cmake.ignoreCMakeListsMissing": true,
   "C_Cpp.default.compileCommands": "${workspaceFolder}/dongle_firmware/build/compile_commands.json",
-  "idf.espIdfPath": "/home/yair-bd/.espressif/v5.3.6/esp-idf"
+  "idf.espIdfPath": "/home/yair-bd/.espressif/v5.3.6/esp-idf",
+  "idf.currentSetup": "/home/yair-bd/.espressif/v5.3.6/esp-idf"
 }
