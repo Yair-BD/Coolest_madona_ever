@@ -43,7 +43,6 @@
 
 ## 🛠️ Quick Build Commands (ESP-IDF v5.3.6)
 
-* **Build Main Backpack Hub (`esp32`):**
 - **Main Hub (`esp32`):**
   `unset IDF_TARGET && IDF_TARGET=esp32 idf.py -C dongle_firmware build`
 - **PTT Remote (`esp32c3`):**
