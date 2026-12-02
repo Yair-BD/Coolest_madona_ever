@@ -33,3 +33,7 @@ You are working in a **Multi-Root Monorepo** containing 3 completely separate so
   - Responses (Dongle -> App): `HELLO:COOLEST_MADONA_DONGLE`, `STATUS:PTT=<0|1>,FW=<STAGE>`, `ACK:<CMD>`, `EVENT:PTT=<0|1>`, `ERR:<REASON>`
 - **PTT Remote <-> Dongle (ESP-NOW):**
   - Fixed C struct: Magic Header (`0x4D44`), Sequence Counter, Command (`0x01`=PTT_ON, `0x02`=PTT_HOLD, `0x00`=PTT_OFF), Battery mV.
+
+## 6. MANDATORY VERSIONING & README MAINTENANCE RULE
+- `README.md` at the repository root MUST be written strictly in English and serves as the single source of truth for version tracking.
+- Whenever completing a development stage or major feature, you MUST update `README.md` by incrementing `Current Version` and updating the milestone status (`[DONE]` / `[NEXT]`).
