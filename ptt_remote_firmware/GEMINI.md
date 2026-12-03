@@ -14,5 +14,7 @@
 2. **ESP-NOW Only:** NEVER enable Bluetooth or Wi-Fi AP scanning. Use `WIFI_MODE_STA` solely for raw ESP-NOW transmission, then disable Wi-Fi before sleep.
 3. **TX Power Cap:** Cap Wi-Fi TX power to ~`11dBm` (`esp_wifi_set_max_tx_power(44)`) to prevent voltage drop on the CR2032 cell.
 
-## 4. TRANSMISSION PROTOCOL
+## 4. TRANSMISSION PROTOCOL & TRACKER
+- **Authoritative Wire Protocol:** Follow `../PROTOCOL.md` (Contract B) and include `../shared/include/madona_espnow_protocol.h` (pure Standard-C, 9 packed bytes, fixed channel `1`).
 - Wake on `GPIO 3` LOW -> Send `PTT_ON` (`0x01`) 3x (5ms spacing) -> Send `PTT_HOLD` (`0x02`) every 500ms while held -> On release, send `PTT_OFF` (`0x00`) 3x (5ms spacing) -> Deep Sleep.
+- **Development Tracker:** Follow and update `ptt_remote_firmware/PTT_REMOTE_TRACKER.md` milestone by milestone.

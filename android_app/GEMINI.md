@@ -17,6 +17,7 @@
   - `PAIR:<XX:XX:XX:XX:XX:XX>\n` -> Connect dongle to selected headset.
   - `BOND:SAVE\n` / `BOND:CLEAR\n` -> Save or erase persistent headset MAC in Dongle NVS.
 
-## 4. CORE UI SCREENS
-1. **Connection & Telemetry Dashboard:** Dongle connection status, live Radio RX/TX indicator (`EVENT:PTT=1/0`), and guarded Test PTT button.
-2. **Headset Manager:** Nearby headset list, Persistent Bond vs. One-Time session toggle, and Clear Pairing button.
+## 4. CORE UI SCREENS & PROTOCOL CONTRACT
+1. **Connection & Telemetry Dashboard:** Dongle connection status, live Radio RX/TX indicator (`EVENT:PTT=1/0`), guarded Test PTT button, and collapsible Raw Serial Log.
+2. **Headset Manager:** Nearby headset list (`SCAN:<MAC>,<NAME>`), Persistent Bond vs. One-Time session toggle, Clear Pairing button, and Multipoint-friendly phone audio conflict notice.
+- **Authoritative Wire Protocol:** Strictly follow `../PROTOCOL.md` (Contract A) and track progress in `android_app/ANDROID_TRACKER.md`.
