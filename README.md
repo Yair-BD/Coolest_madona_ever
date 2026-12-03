@@ -30,6 +30,27 @@
 
 ---
 
+## 📱 Companion Android App (`android_app/`)
+
+100% offline Kotlin + Jetpack Compose field configurator communicating directly with the hub over encrypted Bluetooth Classic SPP (see [PROTOCOL.md](PROTOCOL.md)).
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <strong>Connection &amp; Telemetry Dashboard</strong><br/><br/>
+      <img src="docs/images/app_dashboard.jpg" alt="Coolest Madona Connection and Telemetry Dashboard" width="280" /><br/>
+      <sub>Select the paired hub, verify the <code>HELLO</code> handshake, monitor live <code>RX / TX</code> state, hold-test PTT with drag-off &amp; background fail-safe, and inspect raw SPP traffic.</sub>
+    </td>
+    <td align="center" width="50%">
+      <strong>Headset Manager &amp; Bond Controls</strong><br/><br/>
+      <img src="docs/images/app_headsets.jpg" alt="Coolest Madona Headset Manager" width="280" /><br/>
+      <sub>Trigger dongle-side Classic BT inquiry (<code>SCAN:START</code>), pair nearby headsets, choose <strong>Persistent Bond</strong> (<code>BOND:SAVE</code> to NVS) or <strong>One-Time Session</strong>, and clear saved bonds.</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
 ## 🚀 Version Roadmap & Changelog
 
 ### Phase 0: Repo & Environment Setup (`v0.0.1`) - [DONE]
