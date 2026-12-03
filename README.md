@@ -1,7 +1,8 @@
 # 🎧 Coolest_madona_ever — Wireless Bluetooth & PTT Bridge for Airsoft / MilSim Radios
 
-![Version](https://img.shields.io/badge/Version-v0.2.0--dev-blue?style=flat-square)
+![Version](https://img.shields.io/badge/Version-v0.3.0--dev-blue?style=flat-square)
 ![Framework](https://img.shields.io/badge/ESP--IDF-v5.3.6-orange?style=flat-square)
+![Android](https://img.shields.io/badge/Android-Kotlin%20%2B%20Compose-3DDC84?style=flat-square)
 ![Hardware](https://img.shields.io/badge/MCU-ESP32%20%2B%20ESP32--C3-green?style=flat-square)
 ![Use Case](https://img.shields.io/badge/Comms-Airsoft%20%2F%20MilSim%20Radio-lightgrey?style=flat-square)
 
@@ -57,14 +58,27 @@
 - [ ] **4.2** `ESP-NOW` TX packets (`PTT_ON`, `PTT_HOLD`, `PTT_OFF`)
 - [ ] **4.3** Dongle `ESP-NOW` RX listener & MAC whitelist pairing
 
-### Phase 5: Android App & Field Rig (`v1.0.0`) - [TODO]
-- [ ] **5.1** Offline Kotlin `SPP` background socket manager
-- [ ] **5.2** Headset pairing UI & live PTT telemetry screen
+### Phase 5: Android App & Field Rig (`v0.3.0-dev` / `android_app/`) - [DONE]
+- [x] **5.1** Offline Kotlin `SPP` background socket manager (encrypted RFCOMM, `HELLO` handshake verification, 256-byte bounded parser, ACL disconnect detection, sequential command queue with `PTT:0` emergency bypass)
+- [x] **5.2** Connection & Telemetry Dashboard (live RX/TX indicator, hold-protected Test PTT with drag-off & `ON_STOP` fail-safe, collapsible Raw Serial Log) and Headset Manager (`SCAN:START`, `PAIR`, Persistent Bond vs. One-Time Session, `BOND:CLEAR`, Multipoint-friendly phone audio conflict notice)
+- [x] **5.3** Hardware-free Bluetooth Classic SPP verification via Windows COM simulator (`android_app/tools/dongle_spp_simulator.ps1`)
 ---
 
-## 🛠️ Quick Build Commands (ESP-IDF v5.3.6)
+## 🛠️ Quick Build Commands
 
+### Firmware (ESP-IDF v5.3.6)
 - **Main Hub (`esp32`):**
   `unset IDF_TARGET && IDF_TARGET=esp32 idf.py -C dongle_firmware build`
 - **PTT Remote (`esp32c3`):**
   `unset IDF_TARGET && IDF_TARGET=esp32c3 idf.py -C ptt_remote_firmware build`
+
+### Android App (Kotlin / Jetpack Compose — 100% Offline)
+- **Debug APK & Unit Tests (Windows PowerShell):**
+  ```powershell
+  Set-Location android_app
+  .\gradlew.bat assembleDebug testDebugUnitTest --offline
+  ```
+- **Hardware-Free SPP Simulator (Windows Incoming Bluetooth COM Port):**
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File .\android_app\tools\dongle_spp_simulator.ps1 -Port COM14
+  ```

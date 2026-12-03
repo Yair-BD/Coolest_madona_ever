@@ -67,7 +67,7 @@
   - [x] Send `PTT:1\n` on press (`ACTION_DOWN`).
   - [x] Send `PTT:0\n` on release (`ACTION_UP`) AND gesture cancel (`ACTION_CANCEL`) to prevent stuck TX.
 - [x] Add collapsible Raw Serial Log console (useful for field diagnostics and simulator testing).
-- [ ] Commit: `[APP] Build Connection and Telemetry Dashboard with safe Test PTT`.
+- [x] Commit: `[APP] Build Connection and Telemetry Dashboard with safe Test PTT`.
 
 ### Milestone 5.5: Screen 2 — Headset Manager
 - [x] Create `HeadsetViewModel.kt` managing scanned headsets list, active headset MAC, and bond mode state.
@@ -76,13 +76,13 @@
   - [x] Send `PAIR:<MAC>\n`.
   - [x] Allow user toggle between **Persistent Bond** (`BOND:SAVE\n`) and **One-Time Session**.
 - [x] Implement **Clear Saved Bonds** button sending `BOND:CLEAR\n` with confirmation dialog.
-- [ ] Commit: `[APP] Build Headset Manager screen with scan, pair, and bond controls`.
+- [x] Commit: `[APP] Build Headset Manager screen with scan, pair, and bond controls`.
 
 ### Milestone 5.6: Hardware-Free Verification & Milestone Wrap-up
-- [ ] Test full command/event loop against a Bluetooth Classic SPP Simulator (PC Python RFCOMM server or secondary Android SPP Terminal app).
-- [ ] Verify stuck-TX protection (drag finger off Test PTT button and confirm `PTT:0\n` is sent).
-- [ ] Verify clean reconnect behavior after simulated dongle power cycle.
-- [ ] Update root `README.md` with Phase 5 Android App status and build instructions.
+- [x] Test full command/event loop against a Bluetooth Classic SPP Simulator (PC Python RFCOMM server or secondary Android SPP Terminal app).
+- [x] Verify stuck-TX protection (drag finger off Test PTT button and confirm `PTT:0\n` is sent).
+- [x] Verify clean reconnect behavior after simulated dongle power cycle.
+- [x] Update root `README.md` with Phase 5 Android App status and build instructions.
 - [ ] Commit: `[APP] Complete Phase 5 verification and update README`.
 
 ## 5. App Architecture & Edge-Case Resilience (Must Implement from Day 1)
