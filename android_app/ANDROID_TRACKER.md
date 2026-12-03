@@ -34,16 +34,16 @@
 ## 3. Implementation Milestones
 
 ### Milestone 5.1: Project Scaffold & Manifest Permissions
-- [ ] Initialize Android Kotlin project inside `android_app/` (`com.coolestmadona.app`, `minSdk = 26`, `targetSdk = 34`).
-- [ ] Configure `AndroidManifest.xml` with offline-only permissions:
-  - [ ] API 31+: `BLUETOOTH_SCAN` (`usesPermissionFlags="neverForLocation"`), `BLUETOOTH_CONNECT`.
-  - [ ] API <= 30: `BLUETOOTH`, `BLUETOOTH_ADMIN`, `ACCESS_FINE_LOCATION` (`maxSdkVersion="30"`).
-- [ ] Verify clean Gradle debug build (`./gradlew assembleDebug`).
+- [x] Initialize Android Kotlin project inside `android_app/` (`com.coolestmadona.app`, `minSdk = 26`, `targetSdk = 34`).
+- [x] Configure `AndroidManifest.xml` with offline-only permissions:
+  - [x] API 31+: `BLUETOOTH_SCAN` (`usesPermissionFlags="neverForLocation"`), `BLUETOOTH_CONNECT`.
+  - [x] API <= 30: `BLUETOOTH`, `BLUETOOTH_ADMIN`, `ACCESS_FINE_LOCATION` (`maxSdkVersion="30"`).
+- [x] Verify clean Gradle debug build (`./gradlew assembleDebug`).
 - [ ] Commit: `[APP] Initialize Kotlin project scaffold and BT Classic permissions`.
 
 ### Milestone 5.2: Runtime Permission Gatekeeper
-- [ ] Create `PermissionHelper.kt` to check and request runtime permissions cleanly by Android API level.
-- [ ] Build permission onboarding/fallback UI state when Bluetooth is disabled or permissions are denied.
+- [x] Create `PermissionHelper.kt` to check and request runtime permissions cleanly by Android API level.
+- [x] Build permission onboarding/fallback UI state when Bluetooth is disabled or permissions are denied.
 - [ ] Verify on emulator / Android device across API levels.
 - [ ] Commit: `[APP] Implement runtime Bluetooth permission handler`.
 
@@ -93,7 +93,7 @@
   - [ ] Enforce a 3-second response timeout per outgoing command so a dead socket never leaves the UI stuck waiting for `ACK`.
 - [ ] **Sequential Command Queue:** Serialize mutating commands (`SCAN:START`, `PAIR`, `BOND:SAVE`, `BOND:CLEAR`) and disable conflicting UI controls until `ACK`/`ERR` or timeout (always bypassing the queue for emergency `PTT:0\n`).
 - [ ] **Phone-Side Headset Conflict Warning:** Query local Classic BT `HEADSET` / `A2DP` profile state to warn the user if the Android phone itself is currently connected to the target headset and blocking dongle pairing.
-- [ ] **Runtime Adapter & Permission Resilience:** Listen to `BluetoothAdapter.ACTION_STATE_CHANGED`, re-verify permissions in `onResume()`, and guard all Bluetooth API calls against `SecurityException`.
+- [x] **Runtime Adapter & Permission Resilience:** Listen to `BluetoothAdapter.ACTION_STATE_CHANGED`, re-verify permissions in `onResume()`, and guard all Bluetooth API calls against `SecurityException`.
 
 ## 4. Secure Coding & Hardening Checklist (Enforced by Agent)
 - [ ] **Encrypted RFCOMM Only:** Always use `createRfcommSocketToServiceRecord(SPP_UUID)`; never use insecure sockets.
@@ -101,5 +101,5 @@
 - [ ] **Bounded Line Buffer:** Enforce a strict 256-byte cap per line in `SppBluetoothManager`; flush and drop malformed streams missing `\n` to prevent OOM crashes.
 - [ ] **Strict Input Sanitization:** Validate MAC addresses via regex `^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$` before sending `PAIR:<MAC>\n`; strip control chars (`\r`, `\n`) from scanned device names.
 - [ ] **Fail-Safe PTT Release:** Trigger `PTT:0\n` on `ACTION_UP`, `ACTION_CANCEL`, and `Lifecycle.Event.ON_STOP`.
-- [ ] **Manifest Hardening:** Set `android:exported="false"` on internal components, enforce `neverForLocation` on `BLUETOOTH_SCAN`, and verify zero `INTERNET` permissions in merged manifest.
+- [x] **Manifest Hardening:** Set `android:exported="false"` on internal components, enforce `neverForLocation` on `BLUETOOTH_SCAN`, and verify zero `INTERNET` permissions in merged manifest.
 - [ ] **Log & Storage Hygiene:** Guard verbose logs with `BuildConfig.DEBUG` and store preferences strictly in `MODE_PRIVATE`.
