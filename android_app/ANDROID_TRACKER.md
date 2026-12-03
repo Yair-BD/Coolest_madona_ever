@@ -57,16 +57,16 @@
   - [x] Run background reader coroutine buffering bytes until `0x0A` (`\n`) and emitting parsed events via `StateFlow` / `SharedFlow`.
   - [x] Implement thread-safe `sendCommand(cmd: String)` flushing UTF-8 bytes + `\n`.
   - [x] Handle graceful disconnect and socket cleanup in `onCleared()` / lifecycle stop.
-- [ ] Commit: `[APP] Implement Classic SPP socket manager and ASCII line parser`.
+- [x] Commit: `[APP] Implement Classic SPP socket manager and ASCII line parser`.
 
 ### Milestone 5.4: Screen 1 — Connection & Telemetry Dashboard
-- [ ] Create `DashboardViewModel.kt` managing connection state, firmware version, live RX/TX state, and status polling (`STATUS?\n` on connect).
-- [ ] Build Connection Header UI: Dongle selector/connect button, connection badge, and FW version display.
-- [ ] Build Live RX/TX Telemetry Indicator synced in real time with `EVENT:PTT=1` (TX active) and `EVENT:PTT=0` (RX/Idle).
-- [ ] Build Hold-Protected **Test PTT** button:
-  - [ ] Send `PTT:1\n` on press (`ACTION_DOWN`).
-  - [ ] Send `PTT:0\n` on release (`ACTION_UP`) AND gesture cancel (`ACTION_CANCEL`) to prevent stuck TX.
-- [ ] Add collapsible Raw Serial Log console (useful for field diagnostics and simulator testing).
+- [x] Create `DashboardViewModel.kt` managing connection state, firmware version, live RX/TX state, and status polling (`STATUS?\n` on connect).
+- [x] Build Connection Header UI: Dongle selector/connect button, connection badge, and FW version display.
+- [x] Build Live RX/TX Telemetry Indicator synced in real time with `EVENT:PTT=1` (TX active) and `EVENT:PTT=0` (RX/Idle).
+- [x] Build Hold-Protected **Test PTT** button:
+  - [x] Send `PTT:1\n` on press (`ACTION_DOWN`).
+  - [x] Send `PTT:0\n` on release (`ACTION_UP`) AND gesture cancel (`ACTION_CANCEL`) to prevent stuck TX.
+- [x] Add collapsible Raw Serial Log console (useful for field diagnostics and simulator testing).
 - [ ] Commit: `[APP] Build Connection and Telemetry Dashboard with safe Test PTT`.
 
 ### Milestone 5.5: Screen 2 — Headset Manager
@@ -100,6 +100,6 @@
 - [x] **Handshake Verification:** Lock command UI until `HELLO:COOLEST_MADONA_DONGLE` is verified.
 - [x] **Bounded Line Buffer:** Enforce a strict 256-byte cap per line in `SppBluetoothManager`; flush and drop malformed streams missing `\n` to prevent OOM crashes.
 - [x] **Strict Input Sanitization:** Validate MAC addresses via regex `^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$` before sending `PAIR:<MAC>\n`; strip control chars (`\r`, `\n`) from scanned device names.
-- [ ] **Fail-Safe PTT Release:** Trigger `PTT:0\n` on `ACTION_UP`, `ACTION_CANCEL`, and `Lifecycle.Event.ON_STOP`.
+- [x] **Fail-Safe PTT Release:** Trigger `PTT:0\n` on `ACTION_UP`, `ACTION_CANCEL`, and `Lifecycle.Event.ON_STOP`.
 - [x] **Manifest Hardening:** Set `android:exported="false"` on internal components, enforce `neverForLocation` on `BLUETOOTH_SCAN`, and verify zero `INTERNET` permissions in merged manifest.
 - [x] **Log & Storage Hygiene:** Guard verbose logs with `BuildConfig.DEBUG` and store preferences strictly in `MODE_PRIVATE`.

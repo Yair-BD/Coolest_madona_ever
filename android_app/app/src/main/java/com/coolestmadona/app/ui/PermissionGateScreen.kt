@@ -30,7 +30,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -41,6 +40,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,18 +51,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
-import com.coolestmadona.app.BuildConfig
-import com.coolestmadona.app.permissions.BondedDeviceSummary
 import com.coolestmadona.app.permissions.PermissionHelper
-import com.coolestmadona.app.ui.theme.CoolestmadonaTheme
+import com.coolestmadona.app.ui.components.BrandBackgroundWatermark
+import com.coolestmadona.app.ui.components.BrandLogoBadge
+import com.coolestmadona.app.ui.dashboard.DashboardScreen
+import com.coolestmadona.app.ui.dashboard.DashboardViewModel
 
 sealed interface BluetoothGateState {
     data object Unsupported : BluetoothGateState
@@ -72,17 +72,19 @@ sealed interface BluetoothGateState {
 
     data object BluetoothDisabled : BluetoothGateState
     data class Ready(
-        val bondedDevices: List<BondedDeviceSummary>,
         val isPreviewMode: Boolean = false,
     ) : BluetoothGateState
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PermissionGateHost() {
+fun PermissionGateHost(
+    dashboardViewModel: DashboardViewModel,
+) {
     val context = LocalContext.current
     val activity = context as? Activity
     val lifecycleOwner = context as? LifecycleOwner
+    val dashboardUiState by dashboardViewModel.uiState.collectAsState()
 
     var hasRequestedOnce by remember { mutableStateOf(false) }
     var emulatorPreviewMode by remember { mutableStateOf(false) }
@@ -98,12 +100,23 @@ fun PermissionGateHost() {
     }
 
     fun refreshState() {
-        gateState = evaluateGateState(
+        val next = evaluateGateState(
             context = context,
             activity = activity,
             hasRequestedOnce = hasRequestedOnce,
             emulatorPreviewMode = emulatorPreviewMode,
         )
+        gateState = next
+        if (next is BluetoothGateState.Ready && !next.isPreviewMode) {
+            dashboardViewModel.refreshBondedDevices()
+        }
+    }
+
+    LaunchedEffect(gateState) {
+        val current = gateState
+        if (current is BluetoothGateState.Ready && !current.isPreviewMode) {
+            dashboardViewModel.refreshBondedDevices()
+        }
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -158,17 +171,23 @@ fun PermissionGateHost() {
         topBar = {
             TopAppBar(
                 title = {
-                    Column {
-                        Text(
-                            text = "Coolest Madona",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            text = "100% Offline • Bluetooth Classic SPP",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        BrandLogoBadge(size = 38.dp)
+                        Column {
+                            Text(
+                                text = "Coolest Madona",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                text = "100% Offline • Bluetooth Classic SPP",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -178,13 +197,18 @@ fun PermissionGateHost() {
             )
         },
     ) { innerPadding ->
-        PermissionGateContent(
-            state = gateState,
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(innerPadding),
+        ) {
+            BrandBackgroundWatermark(modifier = Modifier.fillMaxSize())
+            PermissionGateContent(
+                state = gateState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
             onRequestPermissions = {
                 val missing = PermissionHelper.missingBluetoothPermissions(context)
                 if (missing.isNotEmpty()) {
@@ -218,11 +242,31 @@ fun PermissionGateHost() {
                 emulatorPreviewMode = true
                 refreshState()
             },
-            onExitPreviewMode = {
-                emulatorPreviewMode = false
-                refreshState()
+            readyContent = { isPreviewMode ->
+                DashboardScreen(
+                    uiState = dashboardUiState,
+                    isPreviewMode = isPreviewMode,
+                    onRefreshDevices = { dashboardViewModel.refreshBondedDevices() },
+                    onSelectDevice = { address -> dashboardViewModel.selectDevice(address) },
+                    onConnect = { dashboardViewModel.connectSelected() },
+                    onDisconnect = { dashboardViewModel.disconnect() },
+                    onRequestStatus = { dashboardViewModel.requestStatus() },
+                    onPttPress = { dashboardViewModel.onPttPress() },
+                    onPttRelease = { dashboardViewModel.onPttRelease() },
+                    onLifecycleStopFailSafe = { dashboardViewModel.onLifecycleStopFailSafe() },
+                    onClearLogs = { dashboardViewModel.clearLogs() },
+                    onDismissNotice = { dashboardViewModel.dismissNotice() },
+                    onOpenBluetoothSettings = {
+                        context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+                    },
+                    onExitPreviewMode = {
+                        emulatorPreviewMode = false
+                        refreshState()
+                    },
+                )
             },
-        )
+            )
+        }
     }
 }
 
@@ -234,7 +278,7 @@ private fun evaluateGateState(
 ): BluetoothGateState {
     if (!PermissionHelper.isBluetoothSupported(context)) {
         return if (emulatorPreviewMode) {
-            BluetoothGateState.Ready(bondedDevices = emptyList(), isPreviewMode = true)
+            BluetoothGateState.Ready(isPreviewMode = true)
         } else {
             BluetoothGateState.Unsupported
         }
@@ -254,8 +298,7 @@ private fun evaluateGateState(
         return BluetoothGateState.BluetoothDisabled
     }
 
-    val bonded = PermissionHelper.getBondedClassicDevices(context)
-    return BluetoothGateState.Ready(bondedDevices = bonded, isPreviewMode = false)
+    return BluetoothGateState.Ready(isPreviewMode = false)
 }
 
 @Composable
@@ -268,7 +311,7 @@ fun PermissionGateContent(
     onOpenBluetoothSettings: () -> Unit,
     onRefresh: () -> Unit,
     onEnterPreviewMode: () -> Unit,
-    onExitPreviewMode: () -> Unit,
+    readyContent: @Composable (isPreviewMode: Boolean) -> Unit,
 ) {
     Column(
         modifier = modifier,
@@ -339,12 +382,7 @@ fun PermissionGateContent(
             }
 
             is BluetoothGateState.Ready -> {
-                ReadyAppShell(
-                    state = state,
-                    onRefresh = onRefresh,
-                    onOpenBluetoothSettings = onOpenBluetoothSettings,
-                    onExitPreviewMode = onExitPreviewMode,
-                )
+                readyContent(state.isPreviewMode)
             }
         }
     }
@@ -406,174 +444,6 @@ private fun GateStatusCard(
 }
 
 @Composable
-private fun ReadyAppShell(
-    state: BluetoothGateState.Ready,
-    onRefresh: () -> Unit,
-    onOpenBluetoothSettings: () -> Unit,
-    onExitPreviewMode: () -> Unit,
-) {
-    val targetDongle = state.bondedDevices.firstOrNull { it.isTargetDongle }
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            StatusPill(
-                text = if (state.isPreviewMode) "EMULATOR PREVIEW" else "READY FOR SPP LINK",
-                dotColor = if (state.isPreviewMode) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.secondary
-                },
-            )
-            Text(
-                text = "System Check Passed",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                text = "App scaffold, offline policy, and Bluetooth Classic permissions are active.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-
-            InfoRow(label = "App Version", value = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
-            InfoRow(label = "Network Policy", value = "100% Offline (Zero INTERNET)")
-            InfoRow(
-                label = "Bluetooth Adapter",
-                value = if (state.isPreviewMode) "Simulated Preview" else "ON • Permissions Granted",
-            )
-            InfoRow(label = "Target Hub", value = PermissionHelper.TARGET_DONGLE_NAME)
-            InfoRow(
-                label = "Paired Hub Status",
-                value = when {
-                    state.isPreviewMode -> "Unavailable on emulator"
-                    targetDongle != null -> "Paired (${targetDongle.address})"
-                    else -> "Not paired yet (${state.bondedDevices.size} paired BT devices)"
-                },
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                FilledTonalButton(
-                    onClick = onRefresh,
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text(text = "Refresh")
-                }
-                OutlinedButton(
-                    onClick = if (state.isPreviewMode) onExitPreviewMode else onOpenBluetoothSettings,
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text(text = if (state.isPreviewMode) "Exit Preview" else "BT Settings")
-                }
-            }
-        }
-    }
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = "Paired Classic Bluetooth Devices",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-            if (state.bondedDevices.isEmpty()) {
-                Text(
-                    text = if (state.isPreviewMode) {
-                        "Preview mode active. Connect a physical Android device to view paired Classic Bluetooth devices."
-                    } else {
-                        "No paired Bluetooth devices found yet. Pair ${PermissionHelper.TARGET_DONGLE_NAME} in Android Bluetooth Settings once the dongle is powered on."
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                state.bondedDevices.take(6).forEach { device ->
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (device.isTargetDongle) {
-                            MaterialTheme.colorScheme.secondaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceVariant
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = device.name,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = if (device.isTargetDongle) FontWeight.Bold else FontWeight.Medium,
-                                )
-                                Text(
-                                    text = device.address,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontFamily = FontFamily.Monospace,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            if (device.isTargetDongle) {
-                                Text(
-                                    text = "HUB",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.secondary,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = "Next Up: Milestone 5.3",
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                text = "Classic SPP RFCOMM socket manager, ASCII line parser, live RX/TX telemetry dashboard, and Headset Manager.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-@Composable
 private fun StatusPill(
     text: String,
     dotColor: Color,
@@ -597,59 +467,6 @@ private fun StatusPill(
                 text = text,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
-            )
-        }
-    }
-}
-
-@Composable
-private fun InfoRow(
-    label: String,
-    value: String,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(modifier = Modifier.width(12.dp))
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun ReadyShellPreview() {
-    CoolestmadonaTheme(darkTheme = true) {
-        Surface(color = MaterialTheme.colorScheme.background) {
-            PermissionGateContent(
-                state = BluetoothGateState.Ready(
-                    bondedDevices = listOf(
-                        BondedDeviceSummary(
-                            name = PermissionHelper.TARGET_DONGLE_NAME,
-                            address = "AA:BB:CC:11:22:33",
-                            isTargetDongle = true,
-                        ),
-                    ),
-                ),
-                modifier = Modifier.padding(16.dp),
-                onRequestPermissions = {},
-                onOpenAppSettings = {},
-                onEnableBluetooth = {},
-                onOpenBluetoothSettings = {},
-                onRefresh = {},
-                onEnterPreviewMode = {},
-                onExitPreviewMode = {},
             )
         }
     }
