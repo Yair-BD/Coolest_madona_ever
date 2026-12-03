@@ -32,6 +32,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -45,6 +47,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,11 +60,19 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
+import com.coolestmadona.app.bluetooth.SppConnectionState
 import com.coolestmadona.app.permissions.PermissionHelper
 import com.coolestmadona.app.ui.components.BrandBackgroundWatermark
 import com.coolestmadona.app.ui.components.BrandLogoBadge
 import com.coolestmadona.app.ui.dashboard.DashboardScreen
 import com.coolestmadona.app.ui.dashboard.DashboardViewModel
+import com.coolestmadona.app.ui.headset.HeadsetManagerScreen
+import com.coolestmadona.app.ui.headset.HeadsetViewModel
+
+enum class AppTab(val label: String) {
+    DASHBOARD("Dashboard"),
+    HEADSETS("Headsets"),
+}
 
 sealed interface BluetoothGateState {
     data object Unsupported : BluetoothGateState
@@ -80,12 +91,15 @@ sealed interface BluetoothGateState {
 @Composable
 fun PermissionGateHost(
     dashboardViewModel: DashboardViewModel,
+    headsetViewModel: HeadsetViewModel,
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
     val lifecycleOwner = context as? LifecycleOwner
     val dashboardUiState by dashboardViewModel.uiState.collectAsState()
+    val headsetUiState by headsetViewModel.uiState.collectAsState()
 
+    var selectedTab by rememberSaveable { mutableStateOf(AppTab.DASHBOARD) }
     var hasRequestedOnce by remember { mutableStateOf(false) }
     var emulatorPreviewMode by remember { mutableStateOf(false) }
     var gateState by remember {
@@ -109,6 +123,7 @@ fun PermissionGateHost(
         gateState = next
         if (next is BluetoothGateState.Ready && !next.isPreviewMode) {
             dashboardViewModel.refreshBondedDevices()
+            headsetViewModel.refreshPhoneConflicts()
         }
     }
 
@@ -116,6 +131,7 @@ fun PermissionGateHost(
         val current = gateState
         if (current is BluetoothGateState.Ready && !current.isPreviewMode) {
             dashboardViewModel.refreshBondedDevices()
+            headsetViewModel.refreshPhoneConflicts()
         }
     }
 
@@ -196,6 +212,45 @@ fun PermissionGateHost(
                 ),
             )
         },
+        bottomBar = {
+            if (gateState is BluetoothGateState.Ready) {
+                val dashboardDotColor = when {
+                    dashboardUiState.pttActive -> MaterialTheme.colorScheme.error
+                    dashboardUiState.handshakeVerified -> MaterialTheme.colorScheme.secondary
+                    dashboardUiState.connectionState is SppConnectionState.Connecting ||
+                        dashboardUiState.connectionState is SppConnectionState.Handshaking -> {
+                        MaterialTheme.colorScheme.primary
+                    }
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                }
+
+                val headsetDotColor = when {
+                    headsetUiState.showPhoneConflictWarning -> MaterialTheme.colorScheme.primary
+                    headsetUiState.activeHeadsetMac != null -> MaterialTheme.colorScheme.secondary
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                }
+
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                ) {
+                    NavigationBarItem(
+                        selected = selectedTab == AppTab.DASHBOARD,
+                        onClick = { selectedTab = AppTab.DASHBOARD },
+                        icon = { TabStatusIndicator(color = dashboardDotColor, label = "SPP") },
+                        label = { Text(text = AppTab.DASHBOARD.label) },
+                    )
+                    NavigationBarItem(
+                        selected = selectedTab == AppTab.HEADSETS,
+                        onClick = {
+                            selectedTab = AppTab.HEADSETS
+                            headsetViewModel.refreshPhoneConflicts()
+                        },
+                        icon = { TabStatusIndicator(color = headsetDotColor, label = "BT") },
+                        label = { Text(text = AppTab.HEADSETS.label) },
+                    )
+                }
+            }
+        },
     ) { innerPadding ->
         Box(
             modifier = Modifier
@@ -209,64 +264,112 @@ fun PermissionGateHost(
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp),
-            onRequestPermissions = {
-                val missing = PermissionHelper.missingBluetoothPermissions(context)
-                if (missing.isNotEmpty()) {
-                    permissionLauncher.launch(missing.toTypedArray())
-                } else {
-                    refreshState()
-                }
-            },
-            onOpenAppSettings = {
-                val intent = Intent(
-                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                    Uri.fromParts("package", context.packageName, null),
-                )
-                context.startActivity(intent)
-            },
-            onEnableBluetooth = {
-                try {
-                    val enableIntent = Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)
-                    enableBluetoothLauncher.launch(enableIntent)
-                } catch (_: SecurityException) {
-                    refreshState()
-                } catch (_: Exception) {
-                    context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
-                }
-            },
-            onOpenBluetoothSettings = {
-                context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
-            },
-            onRefresh = { refreshState() },
-            onEnterPreviewMode = {
-                emulatorPreviewMode = true
-                refreshState()
-            },
-            readyContent = { isPreviewMode ->
-                DashboardScreen(
-                    uiState = dashboardUiState,
-                    isPreviewMode = isPreviewMode,
-                    onRefreshDevices = { dashboardViewModel.refreshBondedDevices() },
-                    onSelectDevice = { address -> dashboardViewModel.selectDevice(address) },
-                    onConnect = { dashboardViewModel.connectSelected() },
-                    onDisconnect = { dashboardViewModel.disconnect() },
-                    onRequestStatus = { dashboardViewModel.requestStatus() },
-                    onPttPress = { dashboardViewModel.onPttPress() },
-                    onPttRelease = { dashboardViewModel.onPttRelease() },
-                    onLifecycleStopFailSafe = { dashboardViewModel.onLifecycleStopFailSafe() },
-                    onClearLogs = { dashboardViewModel.clearLogs() },
-                    onDismissNotice = { dashboardViewModel.dismissNotice() },
-                    onOpenBluetoothSettings = {
-                        context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
-                    },
-                    onExitPreviewMode = {
-                        emulatorPreviewMode = false
+                onRequestPermissions = {
+                    val missing = PermissionHelper.missingBluetoothPermissions(context)
+                    if (missing.isNotEmpty()) {
+                        permissionLauncher.launch(missing.toTypedArray())
+                    } else {
                         refreshState()
-                    },
-                )
-            },
+                    }
+                },
+                onOpenAppSettings = {
+                    val intent = Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.fromParts("package", context.packageName, null),
+                    )
+                    context.startActivity(intent)
+                },
+                onEnableBluetooth = {
+                    try {
+                        val enableIntent = Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)
+                        enableBluetoothLauncher.launch(enableIntent)
+                    } catch (_: SecurityException) {
+                        refreshState()
+                    } catch (_: Exception) {
+                        context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+                    }
+                },
+                onOpenBluetoothSettings = {
+                    context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+                },
+                onRefresh = { refreshState() },
+                onEnterPreviewMode = {
+                    emulatorPreviewMode = true
+                    refreshState()
+                },
+                readyContent = { isPreviewMode ->
+                    when (selectedTab) {
+                        AppTab.DASHBOARD -> {
+                            DashboardScreen(
+                                uiState = dashboardUiState,
+                                isPreviewMode = isPreviewMode,
+                                onRefreshDevices = { dashboardViewModel.refreshBondedDevices() },
+                                onSelectDevice = { address -> dashboardViewModel.selectDevice(address) },
+                                onConnect = { dashboardViewModel.connectSelected() },
+                                onDisconnect = { dashboardViewModel.disconnect() },
+                                onRequestStatus = { dashboardViewModel.requestStatus() },
+                                onPttPress = { dashboardViewModel.onPttPress() },
+                                onPttRelease = { dashboardViewModel.onPttRelease() },
+                                onLifecycleStopFailSafe = { dashboardViewModel.onLifecycleStopFailSafe() },
+                                onClearLogs = { dashboardViewModel.clearLogs() },
+                                onDismissNotice = { dashboardViewModel.dismissNotice() },
+                                onOpenBluetoothSettings = {
+                                    context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+                                },
+                                onExitPreviewMode = {
+                                    emulatorPreviewMode = false
+                                    refreshState()
+                                },
+                            )
+                        }
+
+                        AppTab.HEADSETS -> {
+                            HeadsetManagerScreen(
+                                uiState = headsetUiState,
+                                isPreviewMode = isPreviewMode,
+                                onSelectBondMode = { mode -> headsetViewModel.setBondMode(mode) },
+                                onStartScan = { headsetViewModel.startScan() },
+                                onPairHeadset = { mac -> headsetViewModel.pairHeadset(mac) },
+                                onSaveCurrentBond = { headsetViewModel.saveCurrentBond() },
+                                onClearSavedBonds = { headsetViewModel.clearSavedBonds() },
+                                onRefreshPhoneConflicts = { headsetViewModel.refreshPhoneConflicts() },
+                                onDismissPhoneConflictForSession = {
+                                    headsetViewModel.dismissPhoneConflictForSession()
+                                },
+                                onDismissNotice = { headsetViewModel.dismissNotice() },
+                                onOpenBluetoothSettings = {
+                                    context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+                                },
+                                onGoToDashboard = { selectedTab = AppTab.DASHBOARD },
+                            )
+                        }
+                    }
+                },
             )
         }
+    }
+}
+
+@Composable
+private fun TabStatusIndicator(
+    color: Color,
+    label: String,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .clip(CircleShape)
+                .background(color),
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+        )
     }
 }
 

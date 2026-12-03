@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import com.coolestmadona.app.ui.PermissionGateHost
 import com.coolestmadona.app.ui.dashboard.DashboardViewModel
+import com.coolestmadona.app.ui.headset.HeadsetViewModel
 import com.coolestmadona.app.ui.theme.CoolestmadonaTheme
 
 class MainActivity : ComponentActivity() {
@@ -16,12 +17,20 @@ class MainActivity : ComponentActivity() {
         DashboardViewModel.Factory(app.sppBluetoothManager)
     }
 
+    private val headsetViewModel: HeadsetViewModel by viewModels {
+        val app = application as CoolestMadonaApplication
+        HeadsetViewModel.Factory(app.applicationContext, app.sppBluetoothManager)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             CoolestmadonaTheme {
-                PermissionGateHost(dashboardViewModel = dashboardViewModel)
+                PermissionGateHost(
+                    dashboardViewModel = dashboardViewModel,
+                    headsetViewModel = headsetViewModel,
+                )
             }
         }
     }

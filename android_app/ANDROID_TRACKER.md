@@ -70,12 +70,12 @@
 - [ ] Commit: `[APP] Build Connection and Telemetry Dashboard with safe Test PTT`.
 
 ### Milestone 5.5: Screen 2 — Headset Manager
-- [ ] Create `HeadsetViewModel.kt` managing scanned headsets list, active headset MAC, and bond mode state.
-- [ ] Implement `SCAN:START\n` trigger with loading state and incoming headset list rendering (Name + MAC).
-- [ ] Implement headset connection flow:
-  - [ ] Send `PAIR:<MAC>\n`.
-  - [ ] Allow user toggle between **Persistent Bond** (`BOND:SAVE\n`) and **One-Time Session**.
-- [ ] Implement **Clear Saved Bonds** button sending `BOND:CLEAR\n` with confirmation dialog.
+- [x] Create `HeadsetViewModel.kt` managing scanned headsets list, active headset MAC, and bond mode state.
+- [x] Implement `SCAN:START\n` trigger with loading state and incoming headset list rendering (Name + MAC).
+- [x] Implement headset connection flow:
+  - [x] Send `PAIR:<MAC>\n`.
+  - [x] Allow user toggle between **Persistent Bond** (`BOND:SAVE\n`) and **One-Time Session**.
+- [x] Implement **Clear Saved Bonds** button sending `BOND:CLEAR\n` with confirmation dialog.
 - [ ] Commit: `[APP] Build Headset Manager screen with scan, pair, and bond controls`.
 
 ### Milestone 5.6: Hardware-Free Verification & Milestone Wrap-up
@@ -92,7 +92,7 @@
   - [x] Register a `BroadcastReceiver` for `BluetoothDevice.ACTION_ACL_DISCONNECTED` to detect sudden dongle power-off immediately.
   - [x] Enforce a 3-second response timeout per outgoing command so a dead socket never leaves the UI stuck waiting for `ACK`.
 - [x] **Sequential Command Queue:** Serialize mutating commands (`SCAN:START`, `PAIR`, `BOND:SAVE`, `BOND:CLEAR`) and disable conflicting UI controls until `ACK`/`ERR` or timeout (always bypassing the queue for emergency `PTT:0\n`).
-- [ ] **Phone-Side Headset Conflict Warning:** Query local Classic BT `HEADSET` / `A2DP` profile state to warn the user if the Android phone itself is currently connected to the target headset and blocking dongle pairing.
+- [x] **Phone-Side Headset Conflict Warning:** Query local Classic BT `HEADSET` / `A2DP` profile state to warn the user if the Android phone itself is currently connected to the target headset and blocking dongle pairing.
 - [x] **Runtime Adapter & Permission Resilience:** Listen to `BluetoothAdapter.ACTION_STATE_CHANGED`, re-verify permissions in `onResume()`, and guard all Bluetooth API calls against `SecurityException`.
 
 ## 4. Secure Coding & Hardening Checklist (Enforced by Agent)
