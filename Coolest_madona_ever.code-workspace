@@ -22,6 +22,7 @@
 			"dongle_firmware": true,
 			"ptt_remote_firmware": true,
 			"android_app": true
-		}
+		},
+		"java.configuration.updateBuildConfiguration": "interactive"
 	}
 }
